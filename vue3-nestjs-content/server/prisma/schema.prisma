@@ -1,0 +1,494 @@
+// Prisma Schema：SQLite + WAL，枚举用 String + 应用层常量，JSON 用 String 存文本
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- 用户与权限 ----------
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  passwordHash String
+  nickname     String?
+  email        String?
+  phone        String?
+  avatar       String?
+  status       String    @default("ACTIVE") // ACTIVE/DISABLED/LOCKED
+  failCount    Int       @default(0)
+  lockedUntil  DateTime?
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  roles        UserRole[]
+  siteScopes   UserSiteScope[]
+  catScopes    UserCategoryScope[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@index([status])
+  @@index([departmentId])
+}
+
+model Department {
+  id       String  @id @default(cuid())
+  name     String
+  parentId String?
+  sort     Int     @default(0)
+  users    User[]
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  code        String           @unique
+  dataScope   String           @default("SELF") // ALL/SITE/CATEGORY/SELF
+  description String?
+  users       UserRole[]
+  perms       RolePermission[]
+  createdAt   DateTime         @default(now())
+}
+
+model Permission {
+  id       String           @id @default(cuid())
+  code     String           @unique // menu:content:list / content:create ...
+  name     String
+  type     String // MENU/BUTTON/API
+  parentId String?
+  sort     Int              @default(0)
+  roles    RolePermission[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model UserSiteScope {
+  userId String
+  siteId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, siteId])
+}
+
+model UserCategoryScope {
+  userId     String
+  categoryId String
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, categoryId])
+}
+
+// ---------- 站点与栏目 ----------
+model Site {
+  id         String     @id @default(cuid())
+  name       String
+  code       String     @unique
+  domain     String?
+  status     String     @default("ACTIVE")
+  config     String? // JSON
+  categories Category[]
+  createdAt  DateTime   @default(now())
+}
+
+model ContentModel {
+  id          String              @id @default(cuid())
+  name        String
+  code        String              @unique
+  description String?
+  fields      ContentModelField[]
+  categories  Category[]
+  contents    Content[]
+  createdAt   DateTime            @default(now())
+}
+
+model ContentModelField {
+  id           String       @id @default(cuid())
+  modelId      String
+  model        ContentModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  fieldKey     String
+  label        String
+  type         String // text/textarea/richtext/image/video/file/date/select/relation/number
+  required     Boolean      @default(false)
+  defaultValue String?
+  rules        String? // JSON
+  options      String? // JSON（select）
+  sort         Int          @default(0)
+
+  @@unique([modelId, fieldKey])
+}
+
+model Category {
+  id       String         @id @default(cuid())
+  siteId   String
+  site     Site           @relation(fields: [siteId], references: [id])
+  parentId String?
+  name     String
+  url      String?
+  template String?
+  seo      String? // JSON
+  modelId  String?
+  model    ContentModel?  @relation(fields: [modelId], references: [id])
+  sortRule String         @default("WEIGHT_DESC") // WEIGHT_DESC/PUBLISHED_AT_DESC
+  sort     Int            @default(0)
+  status   String         @default("ACTIVE")
+  contents Content[]
+  children Category[]     @relation("CategoryTree")
+  parent   Category?      @relation("CategoryTree", fields: [parentId], references: [id])
+
+  @@index([siteId, parentId])
+}
+
+// ---------- 内容 ----------
+model Content {
+  id               String                  @id @default(cuid())
+  siteId           String
+  categoryId       String
+  category         Category                @relation(fields: [categoryId], references: [id])
+  modelId          String
+  model            ContentModel            @relation(fields: [modelId], references: [id])
+  title            String
+  subtitle         String?
+  summary          String?
+  coverUrl         String?
+  body             String?
+  bodyFormat       String                  @default("HTML") // HTML/MARKDOWN
+  author           String?
+  source           String?
+  keywords         String?
+  seoTitle         String?
+  seoKeywords      String?
+  seoDescription   String?
+  urlAlias         String?
+  originalFlag     Boolean                 @default(true)
+  weight           Int                     @default(0)
+  topFlag          Boolean                 @default(false)
+  recommendFlag    Boolean                 @default(false)
+  status           String                  @default("DRAFT")
+  currentAuditNode String?
+  publishMode      String                  @default("MANUAL") // MANUAL/SCHEDULED/AUTO
+  scheduledAt      DateTime?
+  publishedAt      DateTime?
+  offlinedAt       DateTime?
+  extFields        String? // JSON 自定义模型字段
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  deletedAt        DateTime?
+  versions         ContentVersion[]
+  tags             ContentTag[]
+  classifications  ContentClassification[]
+  auditRecords     AuditRecord[]
+  auditTasks       AuditTask[]
+  publishRecords   PublishRecord[]
+  comments         Comment[]
+  relationsFrom    ContentRelation[]       @relation("FromContent")
+  relationsTo      ContentRelation[]       @relation("ToContent")
+  metrics          ContentMetric[]
+  recommendItems   RecommendItem[]
+
+  @@index([siteId, categoryId, status])
+  @@index([status, scheduledAt])
+  @@index([publishedAt])
+  @@index([createdBy])
+}
+
+model ContentVersion {
+  id        String   @id @default(cuid())
+  contentId String
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  version   Int
+  snapshot  String // JSON 全量
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@unique([contentId, version])
+}
+
+model ContentRelation {
+  fromId String
+  toId   String
+  from   Content @relation("FromContent", fields: [fromId], references: [id], onDelete: Cascade)
+  to     Content @relation("ToContent", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@id([fromId, toId])
+  @@index([toId])
+}
+
+model Tag {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  createdAt DateTime     @default(now())
+  contents  ContentTag[]
+}
+
+model ContentTag {
+  contentId String
+  tagId     String
+  content   Content @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([contentId, tagId])
+  @@index([tagId])
+}
+
+model Classification {
+  id        String                  @id @default(cuid())
+  name      String
+  parentId  String?
+  sort      Int                     @default(0)
+  createdAt DateTime                @default(now())
+  contents  ContentClassification[]
+}
+
+model ContentClassification {
+  contentId        String
+  classificationId String
+  content          Content        @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  classification   Classification @relation(fields: [classificationId], references: [id], onDelete: Cascade)
+
+  @@id([contentId, classificationId])
+  @@index([classificationId])
+}
+
+// ---------- 审核 ----------
+model AuditFlow {
+  id        String   @id @default(cuid())
+  name      String
+  scopeType String // CATEGORY/MODEL/DEFAULT
+  scopeId   String?
+  nodes     String // JSON [{node,mode:SIGN|OR,approvers:[...],timeoutHours}]
+  createdAt DateTime @default(now())
+}
+
+model AuditRecord {
+  id        String   @id @default(cuid())
+  contentId String
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  flowNode  String
+  auditorId String
+  result    String // PASS/REJECT
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@index([contentId])
+}
+
+model AuditTask {
+  id         String    @id @default(cuid())
+  contentId  String
+  content    Content   @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  flowId     String
+  node       String
+  mode       String // SIGN/OR
+  approvers  String // JSON 用户/角色
+  approvedBy String? // JSON 已通过人
+  status     String    @default("PENDING") // PENDING/DONE/CANCELLED
+  timeoutAt  DateTime?
+  remindedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([contentId, status])
+  @@index([status, timeoutAt])
+}
+
+model SensitiveWord {
+  id       String  @id @default(cuid())
+  word     String  @unique
+  category String?
+  level    String  @default("NORMAL") // NORMAL/HIGH
+}
+
+// ---------- 发布 ----------
+model PublishRecord {
+  id         String   @id @default(cuid())
+  contentId  String
+  content    Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  channel    String // WEB/APP/MINI/H5/THIRD
+  action     String   @default("PUBLISH") // PUBLISH/OFFLINE
+  status     String // PENDING/SUCCESS/FAILED
+  retryCount Int      @default(0)
+  nextRetryAt DateTime?
+  message    String?
+  operatorId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([contentId, channel])
+  @@index([status, retryCount])
+}
+
+model ChannelConfig {
+  id      String  @id @default(cuid())
+  code    String  @unique
+  name    String
+  enabled Boolean @default(true)
+  config  String? // JSON
+}
+
+// ---------- 推荐位 ----------
+model RecommendSlot {
+  id       String          @id @default(cuid())
+  name     String
+  siteId   String
+  position String
+  size     String?
+  style    String?
+  fillMode String          @default("MANUAL") // MANUAL/RULE
+  rule     String? // JSON
+  startAt  DateTime?
+  endAt    DateTime?
+  items    RecommendItem[]
+  createdAt DateTime       @default(now())
+}
+
+model RecommendItem {
+  id        String        @id @default(cuid())
+  slotId    String
+  slot      RecommendSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  contentId String
+  content   Content       @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  sort      Int           @default(0)
+
+  @@index([slotId])
+}
+
+// ---------- 媒体 ----------
+model Media {
+  id        String           @id @default(cuid())
+  name      String
+  type      String // IMAGE/VIDEO/AUDIO/DOC
+  url       String
+  size      Int
+  mimeType  String?
+  folder    String?
+  tags      String?
+  copyright String?
+  meta      String? // JSON 宽高、时长
+  createdBy String
+  createdAt DateTime         @default(now())
+  deletedAt DateTime?
+  refs      MediaReference[]
+
+  @@index([type])
+  @@index([createdAt])
+}
+
+model MediaReference {
+  id      String @id @default(cuid())
+  mediaId String
+  media   Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  refType String // CONTENT/COMMENT/CONFIG
+  refId   String
+
+  @@index([mediaId])
+  @@index([refType, refId])
+}
+
+// ---------- 评论 ----------
+model Comment {
+  id        String          @id @default(cuid())
+  contentId String
+  content   Content         @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  parentId  String?
+  userId    String?
+  nickname  String?
+  body      String
+  status    String          @default("PENDING") // PENDING/APPROVED/REJECTED/BLOCKED
+  createdAt DateTime        @default(now())
+  reports   CommentReport[]
+
+  @@index([contentId, status])
+  @@index([status, createdAt])
+}
+
+model CommentReport {
+  id        String   @id @default(cuid())
+  commentId String
+  reason    String?
+  status    String   @default("PENDING") // PENDING/HANDLED/IGNORED
+  createdAt DateTime @default(now())
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+// ---------- 统计 ----------
+model ContentMetric {
+  id        String   @id @default(cuid())
+  contentId String
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  date      DateTime
+  views     Int      @default(0)
+  likes     Int      @default(0)
+  comments  Int      @default(0)
+  shares    Int      @default(0)
+
+  @@unique([contentId, date])
+  @@index([date])
+}
+
+// ---------- 系统 ----------
+model OperationLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  username  String?
+  ip        String?
+  action    String
+  target    String?
+  before    String?
+  after     String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+}
+
+model NotifyMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  content   String
+  channel   String   @default("INBOX")
+  readFlag  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, readFlag])
+}
+
+model SystemConfig {
+  key         String  @id
+  value       String
+  group       String?
+  description String?
+  encrypted   Boolean @default(false)
+}
+
+model OpenApiApp {
+  id        String @id @default(cuid())
+  appKey    String @unique
+  appSecret String
+  name      String
+  status    String @default("ACTIVE")
+  rateLimit Int    @default(60)
+}

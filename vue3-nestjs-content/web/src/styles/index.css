@@ -1,0 +1,54 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #f0f2f5;
+  color: rgba(0, 0, 0, 0.88);
+}
+
+.page-container {
+  padding: 16px;
+}
+
+.page-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.form-tip {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+
+.audit-highlight {
+  background: #fff1f0;
+  color: #cf1322;
+  font-weight: 600;
+}
+
+.text-muted {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.full-width {
+  width: 100%;
+}

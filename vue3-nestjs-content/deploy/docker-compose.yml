@@ -1,0 +1,40 @@
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.server
+    container_name: cms-server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      API_PREFIX: /api
+      DATABASE_URL: file:/app/prisma/prod.db
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?please-set-JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?please-set-JWT_REFRESH_SECRET}
+      CONFIG_AES_KEY: ${CONFIG_AES_KEY:?please-set-CONFIG_AES_KEY}
+      UPLOAD_DIR: /app/uploads
+      BACKUP_DIR: /app/backups
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+    ports:
+      - '3000:3000'
+    volumes:
+      - cms-db:/app/prisma
+      - cms-uploads:/app/uploads
+      - cms-backups:/app/backups
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    container_name: cms-web
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - '80:80'
+
+volumes:
+  cms-db:
+  cms-uploads:
+  cms-backups:
