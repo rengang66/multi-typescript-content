@@ -41,7 +41,9 @@ backups/
 uploads/
 
 # ---------- 日志 ----------
+# 仅忽略运行时输出目录；排除源码中名为 logs 的路由/页面目录
 logs/
+!**/src/**/logs/
 *.log
 npm-debug.log*
 yarn-debug.log*

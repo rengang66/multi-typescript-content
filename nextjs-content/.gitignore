@@ -20,8 +20,9 @@ public/uploads/
 .env.local
 .env.production
 
-# 日志
+# 日志（仅忽略运行时输出目录，排除源码中的 logs 路由目录）
 logs/
+!src/**/logs/
 *.log
 
 # 测试产物
