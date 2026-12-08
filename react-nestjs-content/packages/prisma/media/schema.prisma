@@ -1,0 +1,75 @@
+// media 模块独立数据库（media.db）
+datasource db {
+  provider = "sqlite"
+  url      = env("MEDIA_DB_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/media"
+}
+
+model Folder {
+  id        String   @id @default(cuid())
+  parentId  String?
+  name      String
+  path      String
+  createdAt DateTime @default(now())
+
+  @@index([parentId])
+}
+
+/// type: IMAGE | VIDEO | AUDIO | DOCUMENT；auditStatus: SKIPPED | PENDING | PASS | REJECT
+model Media {
+  id            String   @id @default(cuid())
+  name          String
+  type          String
+  mimeType      String
+  size          Int
+  url           String
+  thumbUrl      String?
+  storageDriver String   @default("LOCAL")
+  storageKey    String
+  folderId      String?
+  tags          String?
+  copyright     String?
+  width         Int?
+  height        Int?
+  duration      Int?
+  auditStatus   String   @default("SKIPPED")
+  createdAt     DateTime @default(now())
+
+  @@index([folderId])
+  @@index([type])
+}
+
+model MediaReference {
+  id      String @id @default(cuid())
+  mediaId String
+  refType String
+  refId   String
+
+  @@index([mediaId])
+  @@unique([mediaId, refType, refId])
+}
+
+/// 分片上传会话
+model UploadSession {
+  id          String   @id @default(cuid())
+  fileName    String
+  size        Int
+  totalChunks Int
+  mimeType    String?
+  folderId    String?
+  createdAt   DateTime @default(now())
+}
+
+model UploadChunk {
+  id       String @id @default(cuid())
+  uploadId String
+  index    Int
+  size     Int
+  path     String
+
+  @@unique([uploadId, index])
+}

@@ -1,0 +1,381 @@
+openapi: 3.1.0
+info:
+  title: CMS Publish API
+  version: 1.0.0
+  description: 站点、栏目树、发布记录与推荐位。
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Sites
+  - name: Categories
+  - name: Publish
+  - name: Recommend
+paths:
+  /sites:
+    get:
+      tags: [Sites]
+      operationId: listSites
+      responses:
+        '200':
+          description: 站点列表
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Sites]
+      operationId: createSite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, code]
+              properties:
+                name:
+                  type: string
+                code:
+                  type: string
+                status:
+                  type: integer
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /sites/{id}:
+    put:
+      tags: [Sites]
+      operationId: updateSite
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    delete:
+      tags: [Sites]
+      operationId: deleteSite
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /categories:
+    get:
+      tags: [Categories]
+      operationId: listCategories
+      parameters:
+        - name: siteId
+          in: query
+          schema:
+            type: string
+        - name: tree
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: 栏目树/列表
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Categories]
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [siteId, name]
+              properties:
+                siteId:
+                  type: string
+                parentId:
+                  type: string
+                name:
+                  type: string
+                url:
+                  type: string
+                template:
+                  type: string
+                modelId:
+                  type: string
+                sort:
+                  type: integer
+                sortRule:
+                  type: string
+                  enum: [WEIGHT, createdAt, sort]
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /categories/{id}:
+    put:
+      tags: [Categories]
+      operationId: updateCategory
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    delete:
+      tags: [Categories]
+      operationId: deleteCategory
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /categories/{id}/move:
+    post:
+      tags: [Categories]
+      operationId: moveCategory
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                parentId:
+                  type: string
+                sort:
+                  type: integer
+      responses:
+        '200':
+          description: 移动成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+        '400':
+          description: 移动到自身子孙节点
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/ErrorResponse'
+  /publish:
+    post:
+      tags: [Publish]
+      operationId: publishContent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contentId]
+              properties:
+                contentId:
+                  type: string
+                channels:
+                  type: array
+                  items:
+                    type: string
+                publishAt:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: 已受理
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /publish/{contentId}/offline:
+    post:
+      tags: [Publish]
+      operationId: offlineContent
+      parameters:
+        - name: contentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                offlineAt:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: 下线成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /publish/{id}/retry:
+    post:
+      tags: [Publish]
+      operationId: retryPublish
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 重试已排队
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /publish/records:
+    get:
+      tags: [Publish]
+      operationId: listPublishRecords
+      parameters:
+        - name: contentId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - $ref: './_shared.yaml#/components/parameters/PageParam'
+        - $ref: './_shared.yaml#/components/parameters/PageSizeParam'
+      responses:
+        '200':
+          description: 发布记录分页
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /recommend-slots:
+    get:
+      tags: [Recommend]
+      operationId: listRecommendSlots
+      parameters:
+        - name: siteId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 推荐位列表
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Recommend]
+      operationId: createRecommendSlot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [siteId, name, position]
+              properties:
+                siteId:
+                  type: string
+                name:
+                  type: string
+                position:
+                  type: string
+                size:
+                  type: string
+                startAt:
+                  type: string
+                  format: date-time
+                endAt:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /recommend-slots/{id}:
+    delete:
+      tags: [Recommend]
+      operationId: deleteRecommendSlot
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /recommend-slots/{id}/items:
+    put:
+      tags: [Recommend]
+      operationId: replaceRecommendItems
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [contentId]
+                    properties:
+                      contentId:
+                        type: string
+                      sort:
+                        type: integer
+      responses:
+        '200':
+          description: 批量替换成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'

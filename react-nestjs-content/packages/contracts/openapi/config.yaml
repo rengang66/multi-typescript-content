@@ -1,0 +1,112 @@
+openapi: 3.1.0
+info:
+  title: CMS Config API
+  version: 1.0.0
+  description: 系统配置、健康检查与定时任务。
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Configs
+  - name: System
+paths:
+  /configs:
+    get:
+      tags: [Configs]
+      operationId: listConfigs
+      parameters:
+        - name: group
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 配置列表（加密项脱敏）
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    put:
+      tags: [Configs]
+      operationId: upsertConfig
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [key, value, group]
+                    properties:
+                      key:
+                        type: string
+                      value:
+                        type: string
+                      group:
+                        type: string
+                      encrypted:
+                        type: boolean
+      responses:
+        '200':
+          description: 保存成功并触发热更新
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /configs/{group}:
+    get:
+      tags: [Configs]
+      operationId: getConfigGroup
+      parameters:
+        - name: group
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 分组配置
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /health:
+    get:
+      tags: [System]
+      operationId: healthCheck
+      security: []
+      responses:
+        '200':
+          description: 全部依赖可用
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+        '503':
+          description: 存在不可用依赖
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/ErrorResponse'
+  /scheduled-jobs:
+    get:
+      tags: [System]
+      operationId: listScheduledJobs
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 定时任务列表
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'

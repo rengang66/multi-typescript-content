@@ -1,0 +1,14 @@
+extends: ['spectral:oas']
+
+rules:
+  info-contact: off
+  info-description: off
+  operation-description: off
+  operation-operationId: error
+  operation-tags: off
+  tag-description: off
+  oas3-api-servers: off
+  contact-properties: off
+  license-url: off
+  # 契约按模块拆分，公共 securitySchemes 统一在 _shared.yaml 中维护
+  oas3-operation-security-defined: off

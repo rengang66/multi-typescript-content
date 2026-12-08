@@ -1,0 +1,149 @@
+openapi: 3.1.0
+info:
+  title: CMS Interaction API
+  version: 1.0.0
+  description: 评论、举报与站内通知。
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Comments
+  - name: Reports
+  - name: Notifications
+paths:
+  /comments:
+    get:
+      tags: [Comments]
+      operationId: listComments
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/PageParam'
+        - $ref: './_shared.yaml#/components/parameters/PageSizeParam'
+        - name: contentId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 评论分页
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /comments/{id}/approve:
+    post:
+      tags: [Comments]
+      operationId: approveComment
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 审核通过
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /comments/{id}/block:
+    post:
+      tags: [Comments]
+      operationId: blockComment
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 已屏蔽
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /comments/{id}/reply:
+    post:
+      tags: [Comments]
+      operationId: replyComment
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+      responses:
+        '200':
+          description: 回复成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /comment-reports/{id}/handle:
+    post:
+      tags: [Reports]
+      operationId: handleCommentReport
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [HANDLED, IGNORED]
+      responses:
+        '200':
+          description: 处理成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/PageParam'
+        - $ref: './_shared.yaml#/components/parameters/PageSizeParam'
+        - name: unread
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: 通知分页
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /notifications/read:
+    post:
+      tags: [Notifications]
+      operationId: markNotificationsRead
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 标记已读
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'

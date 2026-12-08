@@ -1,0 +1,44 @@
+{
+  "name": "react-nestjs-content",
+  "version": "1.0.0",
+  "private": true,
+  "description": "React 18 + NestJS 10 多模块内容管理系统（契约优先 Monorepo）",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "apps/*",
+    "libs/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/generate-clients.mjs",
+    "dev:server": "npm run dev -w @cms/server",
+    "dev:web": "npm run dev -w @cms/admin-web",
+    "build": "npm run build -w @cms/server && npm run build -w @cms/admin-web",
+    "build:server": "npm run build -w @cms/server",
+    "build:web": "npm run build -w @cms/admin-web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint \"apps/**/*.{ts,tsx}\" \"libs/**/*.ts\" \"orval.config.ts\"",
+    "test": "npm run test --workspaces --if-present",
+    "prisma:generate": "node scripts/generate-clients.mjs",
+    "db:push": "node scripts/db-push.mjs",
+    "db:init": "node scripts/db-init.mjs",
+    "db:seed": "ts-node -T scripts/seed.ts",
+    "contract:lint": "spectral lint \"packages/contracts/openapi/*.yaml\"",
+    "contract:diff": "node scripts/contract-diff.mjs",
+    "generate:sdk": "orval --config orval.config.ts",
+    "verify": "npm run contract:lint && npm run typecheck && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@stoplight/spectral-cli": "^6.11.1",
+    "@types/node": "^22.10.2",
+    "@typescript-eslint/eslint-plugin": "^8.18.2",
+    "@typescript-eslint/parser": "^8.18.2",
+    "eslint": "^8.57.1",
+    "orval": "^7.2.0",
+    "prisma": "^5.22.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.3"
+  }
+}

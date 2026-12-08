@@ -1,0 +1,351 @@
+openapi: 3.1.0
+info:
+  title: CMS Auth API
+  version: 1.0.0
+  description: 认证、SSO、用户、角色、权限与操作日志。
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+  - name: Users
+  - name: Roles
+  - name: Permissions
+  - name: OperationLogs
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: authLogin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+        '401':
+          description: 凭据错误
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/ErrorResponse'
+  /auth/sso/login:
+    get:
+      tags: [Auth]
+      operationId: authSsoLogin
+      security: []
+      responses:
+        '302':
+          description: 重定向到 IdP
+        '400':
+          description: 未配置 OIDC
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/ErrorResponse'
+  /auth/sso/callback:
+    get:
+      tags: [Auth]
+      operationId: authSsoCallback
+      security: []
+      responses:
+        '302':
+          description: 登录成功后重定向前端
+        '401':
+          description: 校验失败
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/ErrorResponse'
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: authRefresh
+      security: []
+      responses:
+        '200':
+          description: 刷新成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+        '401':
+          description: Refresh 无效
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/ErrorResponse'
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: authLogout
+      responses:
+        '200':
+          description: 登出成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: authMe
+      responses:
+        '200':
+          description: 当前用户、角色、权限与数据范围
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /auth/password:
+    put:
+      tags: [Auth]
+      operationId: authChangePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [oldPassword, newPassword]
+              properties:
+                oldPassword:
+                  type: string
+                newPassword:
+                  type: string
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /users:
+    get:
+      tags: [Users]
+      operationId: listUsers
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/PageParam'
+        - $ref: './_shared.yaml#/components/parameters/PageSizeParam'
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 用户分页
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Users]
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, realName, roleIds]
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+                realName:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+                status:
+                  type: string
+                  enum: [ACTIVE, DISABLED]
+                roleIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /users/{id}:
+    put:
+      tags: [Users]
+      operationId: updateUser
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                realName:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+                status:
+                  type: string
+                roleIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    delete:
+      tags: [Users]
+      operationId: deleteUser
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /roles:
+    get:
+      tags: [Roles]
+      operationId: listRoles
+      responses:
+        '200':
+          description: 角色列表
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Roles]
+      operationId: createRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name]
+              properties:
+                code:
+                  type: string
+                name:
+                  type: string
+                dataScope:
+                  type: string
+                  enum: [ALL, SITE, CATEGORY, SELF]
+                scopeValue:
+                  type: array
+                  items:
+                    type: string
+                permissionIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /roles/{id}:
+    put:
+      tags: [Roles]
+      operationId: updateRole
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                dataScope:
+                  type: string
+                scopeValue:
+                  type: array
+                  items:
+                    type: string
+                permissionIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    delete:
+      tags: [Roles]
+      operationId: deleteRole
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /permissions:
+    get:
+      tags: [Permissions]
+      operationId: listPermissions
+      responses:
+        '200':
+          description: 权限树
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /operation-logs:
+    get:
+      tags: [OperationLogs]
+      operationId: listOperationLogs
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/PageParam'
+        - $ref: './_shared.yaml#/components/parameters/PageSizeParam'
+        - name: action
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 操作日志分页
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'

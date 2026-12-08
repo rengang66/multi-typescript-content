@@ -1,0 +1,77 @@
+// publish 模块独立数据库（publish.db）
+datasource db {
+  provider = "sqlite"
+  url      = env("PUBLISH_DB_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/publish"
+}
+
+model Site {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  config    String?
+  status    Int      @default(1)
+  createdAt DateTime @default(now())
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  siteId    String
+  parentId  String?
+  name      String
+  path      String
+  url       String?
+  template  String?
+  modelId   String?
+  sort      Int      @default(0)
+  seoConfig String?
+  sortRule  String   @default("WEIGHT")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([siteId, parentId])
+  @@index([path])
+}
+
+/// status: PENDING | SUCCESS | FAILED | RETRYING | PARTIAL | OFFLINE
+model PublishRecord {
+  id            String    @id @default(cuid())
+  contentId     String
+  channel       String
+  status        String    @default("PENDING")
+  titleSnapshot String?
+  errorMsg      String?
+  retryCount    Int       @default(0)
+  version       Int       @default(1)
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([contentId, channel])
+  @@index([status])
+  @@unique([contentId, channel, version])
+}
+
+model RecommendSlot {
+  id       String          @id @default(cuid())
+  siteId   String
+  name     String
+  position String
+  size     String?
+  startAt  DateTime?
+  endAt    DateTime?
+  items    RecommendItem[]
+}
+
+model RecommendItem {
+  id        String        @id @default(cuid())
+  slotId    String
+  contentId String
+  sort      Int           @default(0)
+  slot      RecommendSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  @@index([slotId])
+}

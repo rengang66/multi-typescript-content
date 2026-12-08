@@ -1,0 +1,261 @@
+openapi: 3.1.0
+info:
+  title: CMS Media API
+  version: 1.0.0
+  description: 媒体上传、分片上传、存储适配器、引用登记与文件夹。
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Media
+  - name: Folders
+paths:
+  /media:
+    get:
+      tags: [Media]
+      operationId: listMedia
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/PageParam'
+        - $ref: './_shared.yaml#/components/parameters/PageSizeParam'
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: folderId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 媒体分页
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /media/upload:
+    post:
+      tags: [Media]
+      operationId: uploadMedia
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                folderId:
+                  type: string
+      responses:
+        '200':
+          description: 上传成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+        '400':
+          description: MIME/魔数/大小校验失败
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/ErrorResponse'
+  /media/upload/init:
+    post:
+      tags: [Media]
+      operationId: initChunkUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileName, size, totalChunks]
+              properties:
+                fileName:
+                  type: string
+                size:
+                  type: integer
+                totalChunks:
+                  type: integer
+                mimeType:
+                  type: string
+      responses:
+        '200':
+          description: 返回 uploadId
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /media/upload/chunk:
+    post:
+      tags: [Media]
+      operationId: uploadChunk
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [uploadId, index, chunk]
+              properties:
+                uploadId:
+                  type: string
+                index:
+                  type: integer
+                chunk:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: 分片接收成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /media/upload/complete:
+    post:
+      tags: [Media]
+      operationId: completeChunkUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uploadId]
+              properties:
+                uploadId:
+                  type: string
+                folderId:
+                  type: string
+      responses:
+        '200':
+          description: 合并完成
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /media/{id}:
+    get:
+      tags: [Media]
+      operationId: getMedia
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 媒体详情
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    delete:
+      tags: [Media]
+      operationId: deleteMedia
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+        '409':
+          description: 已被内容引用
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/ErrorResponse'
+  /media/{id}/crop:
+    post:
+      tags: [Media]
+      operationId: cropMedia
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [width, height]
+              properties:
+                width:
+                  type: integer
+                height:
+                  type: integer
+                left:
+                  type: integer
+                top:
+                  type: integer
+      responses:
+        '200':
+          description: 裁剪成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /media/references:
+    put:
+      tags: [Media]
+      operationId: syncMediaReferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refType, refId, mediaIds]
+              properties:
+                refType:
+                  type: string
+                refId:
+                  type: string
+                mediaIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 引用同步成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /media/folders:
+    get:
+      tags: [Folders]
+      operationId: listMediaFolders
+      responses:
+        '200':
+          description: 文件夹树
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Folders]
+      operationId: createMediaFolder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                parentId:
+                  type: string
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'

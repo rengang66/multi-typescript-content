@@ -1,0 +1,33 @@
+// config 模块独立数据库（config.db），同时承载全局定时任务表
+datasource db {
+  provider = "sqlite"
+  url      = env("CONFIG_DB_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/config"
+}
+
+model SystemConfig {
+  key       String   @id
+  value     String
+  group     String
+  encrypted Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+/// status: PENDING | RUNNING | DONE | FAILED
+model ScheduledJob {
+  id         String    @id @default(cuid())
+  type       String
+  payload    String
+  runAt      DateTime
+  status     String    @default("PENDING")
+  retryCount Int       @default(0)
+  lastError  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([status, runAt])
+}

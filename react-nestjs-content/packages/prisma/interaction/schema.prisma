@@ -1,0 +1,52 @@
+// interaction 模块独立数据库（interaction.db）
+datasource db {
+  provider = "sqlite"
+  url      = env("INTERACTION_DB_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/interaction"
+}
+
+/// status: PENDING | APPROVED | BLOCKED | DELETED
+model Comment {
+  id        String   @id @default(cuid())
+  contentId String
+  parentId  String?
+  userId    String
+  content   String
+  status    String   @default("PENDING")
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([contentId, status])
+  @@index([status])
+}
+
+/// status: PENDING | HANDLED | IGNORED
+model CommentReport {
+  id        String   @id @default(cuid())
+  commentId String
+  userId    String
+  reason    String
+  status    String   @default("PENDING")
+  handlerId String?
+  createdAt DateTime @default(now())
+}
+
+/// 通知；channel: INBOX | EMAIL | SMS
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  titleKey  String
+  titleArgs String?
+  bodyKey   String?
+  bodyArgs  String?
+  channel   String   @default("INBOX")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}

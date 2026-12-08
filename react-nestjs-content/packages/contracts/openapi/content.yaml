@@ -1,0 +1,625 @@
+openapi: 3.1.0
+info:
+  title: CMS Content API
+  version: 1.0.0
+  description: 内容、版本、动态模型、分类标签、审核、敏感词与全文检索。
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Contents
+  - name: Versions
+  - name: Models
+  - name: Taxonomies
+  - name: Audit
+  - name: SensitiveWords
+paths:
+  /contents:
+    get:
+      tags: [Contents]
+      operationId: listContents
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/PageParam'
+        - $ref: './_shared.yaml#/components/parameters/PageSizeParam'
+        - name: siteId
+          in: query
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 内容分页
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Contents]
+      operationId: createContent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [siteId, categoryId, modelId, type, title]
+              properties:
+                siteId:
+                  type: string
+                categoryId:
+                  type: string
+                modelId:
+                  type: string
+                type:
+                  type: string
+                  enum: [ARTICLE, GALLERY, VIDEO, TOPIC, NOTICE, LINK]
+                title:
+                  type: string
+                subtitle:
+                  type: string
+                summary:
+                  type: string
+                coverUrl:
+                  type: string
+                author:
+                  type: string
+                source:
+                  type: string
+                body:
+                  type: string
+                bodyFormat:
+                  type: string
+                  enum: [HTML, MARKDOWN]
+                seoTitle:
+                  type: string
+                seoKeywords:
+                  type: string
+                seoDescription:
+                  type: string
+                urlAlias:
+                  type: string
+                isOriginal:
+                  type: boolean
+                weight:
+                  type: integer
+                isTop:
+                  type: boolean
+                isRecommend:
+                  type: boolean
+                extFields:
+                  type: object
+                  additionalProperties: true
+                publishAt:
+                  type: string
+                  format: date-time
+                tagIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /contents/search:
+    get:
+      tags: [Contents]
+      operationId: searchContents
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: './_shared.yaml#/components/parameters/PageParam'
+        - $ref: './_shared.yaml#/components/parameters/PageSizeParam'
+      responses:
+        '200':
+          description: FTS5 检索结果（含 snippet 高亮）
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /contents/check-sensitive:
+    post:
+      tags: [Contents]
+      operationId: checkSensitive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+      responses:
+        '200':
+          description: 命中结果
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /contents/{id}:
+    get:
+      tags: [Contents]
+      operationId: getContent
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 内容详情
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    put:
+      tags: [Contents]
+      operationId: updateContent
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    delete:
+      tags: [Contents]
+      operationId: deleteContent
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 软删除成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /contents/{id}/draft:
+    put:
+      tags: [Contents]
+      operationId: saveContentDraft
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: 草稿保存成功（不升版本）
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /contents/{id}/submit:
+    post:
+      tags: [Contents]
+      operationId: submitContentAudit
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 提交审核成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+        '400':
+          description: 非法状态迁移或敏感词拦截
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/ErrorResponse'
+  /contents/{id}/publish:
+    post:
+      tags: [Contents]
+      operationId: publishContent
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 触发发布
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /contents/{id}/versions:
+    get:
+      tags: [Versions]
+      operationId: listContentVersions
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 版本列表
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Versions]
+      operationId: saveContentVersion
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 保存版本成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /contents/{id}/versions/diff:
+    get:
+      tags: [Versions]
+      operationId: diffContentVersions
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 结构化差异
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /contents/{id}/versions/{v}/rollback:
+    post:
+      tags: [Versions]
+      operationId: rollbackContentVersion
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+        - name: v
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 回滚成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /content-models:
+    get:
+      tags: [Models]
+      operationId: listContentModels
+      responses:
+        '200':
+          description: 模型列表
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Models]
+      operationId: createContentModel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, code]
+              properties:
+                name:
+                  type: string
+                code:
+                  type: string
+                fields:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: true
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /content-models/{id}:
+    put:
+      tags: [Models]
+      operationId: updateContentModel
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    delete:
+      tags: [Models]
+      operationId: deleteContentModel
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /classifications:
+    get:
+      tags: [Taxonomies]
+      operationId: listClassifications
+      responses:
+        '200':
+          description: 分类树
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Taxonomies]
+      operationId: createClassification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                parentId:
+                  type: string
+                sort:
+                  type: integer
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /tags:
+    get:
+      tags: [Taxonomies]
+      operationId: listTags
+      parameters:
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 标签列表
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Taxonomies]
+      operationId: createTag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /audit-flows:
+    get:
+      tags: [Audit]
+      operationId: listAuditFlows
+      responses:
+        '200':
+          description: 审核流程列表
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [Audit]
+      operationId: createAuditFlow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scope, nodes]
+              properties:
+                name:
+                  type: string
+                scope:
+                  type: string
+                nodes:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: true
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /audit/tasks:
+    get:
+      tags: [Audit]
+      operationId: listAuditTasks
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 待审核任务
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /audit/tasks/{id}/approve:
+    post:
+      tags: [Audit]
+      operationId: approveAuditTask
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment:
+                  type: string
+      responses:
+        '200':
+          description: 通过成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /audit/tasks/{id}/reject:
+    post:
+      tags: [Audit]
+      operationId: rejectAuditTask
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment]
+              properties:
+                comment:
+                  type: string
+      responses:
+        '200':
+          description: 驳回成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /audit/records:
+    get:
+      tags: [Audit]
+      operationId: listAuditRecords
+      parameters:
+        - name: contentId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 审核记录
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /sensitive-words:
+    get:
+      tags: [SensitiveWords]
+      operationId: listSensitiveWords
+      responses:
+        '200':
+          description: 敏感词列表
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+    post:
+      tags: [SensitiveWords]
+      operationId: createSensitiveWord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [word]
+              properties:
+                word:
+                  type: string
+                category:
+                  type: string
+                level:
+                  type: integer
+                block:
+                  type: boolean
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'
+  /sensitive-words/{id}:
+    delete:
+      tags: [SensitiveWords]
+      operationId: deleteSensitiveWord
+      parameters:
+        - $ref: './_shared.yaml#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: './_shared.yaml#/components/schemas/Envelope'

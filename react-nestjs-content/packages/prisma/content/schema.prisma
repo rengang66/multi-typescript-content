@@ -1,0 +1,186 @@
+// content 模块独立数据库（content.db）
+// 说明：SQLite 不支持 Prisma enum，状态字段统一用 String，取值范围见 libs/content/src/content.constants.ts
+datasource db {
+  provider = "sqlite"
+  url      = env("CONTENT_DB_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/content"
+}
+
+/// 内容模型
+model ContentModel {
+  id     String              @id @default(cuid())
+  name   String
+  code   String              @unique
+  fields ContentModelField[]
+}
+
+/// 模型字段；fieldType: TEXT | RICH_TEXT | IMAGE | VIDEO | ATTACHMENT | DATE | SELECT | RELATION
+model ContentModelField {
+  id             String       @id @default(cuid())
+  modelId        String
+  name           String
+  fieldKey       String
+  fieldType      String
+  required       Boolean      @default(false)
+  defaultValue   String?
+  validationRule String?
+  sort           Int          @default(0)
+  model          ContentModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@unique([modelId, fieldKey])
+}
+
+/// 内容；status 见 CONTENT_STATUS，type 见 CONTENT_TYPE，bodyFormat: HTML | MARKDOWN
+model Content {
+  id             String   @id @default(cuid())
+  siteId         String
+  categoryId     String
+  modelId        String
+  type           String
+  status         String   @default("DRAFT")
+  title          String
+  subtitle       String?
+  summary        String?
+  coverUrl       String?
+  author         String?
+  source         String?
+  body           String?
+  bodyFormat     String   @default("HTML")
+  seoTitle       String?
+  seoKeywords    String?
+  seoDescription String?
+  urlAlias       String?
+  isOriginal     Boolean  @default(true)
+  weight         Int      @default(0)
+  isTop          Boolean  @default(false)
+  isRecommend    Boolean  @default(false)
+  extFields      String?
+  publishAt      DateTime?
+  currentVersion Int      @default(1)
+  creatorId      String
+  deletedAt      DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([siteId, categoryId, status])
+  @@index([publishAt])
+  @@index([creatorId])
+}
+
+model ContentVersion {
+  id         String   @id @default(cuid())
+  contentId  String
+  version    Int
+  snapshot   String
+  operatorId String
+  createdAt  DateTime @default(now())
+
+  @@unique([contentId, version])
+  @@index([contentId])
+}
+
+model Tag {
+  id      String @id @default(cuid())
+  name    String @unique
+  useCount Int   @default(0)
+}
+
+model ContentTag {
+  contentId String
+  tagId     String
+
+  @@id([contentId, tagId])
+  @@index([tagId])
+}
+
+/// 分类（内容侧，独立于发布的栏目 Category）
+model Classification {
+  id       String  @id @default(cuid())
+  parentId String?
+  name     String
+  path     String
+  sort     Int     @default(0)
+
+  @@index([parentId])
+}
+
+model AuditFlow {
+  id    String      @id @default(cuid())
+  name  String
+  scope String
+  nodes AuditNode[]
+}
+
+/// 审核节点；mode: COUNTERSIGN | OR_SIGN；auditorType: USER | ROLE
+model AuditNode {
+  id           String    @id @default(cuid())
+  flowId       String
+  order        Int
+  mode         String
+  auditorType  String
+  auditorIds   String
+  timeoutHours Int?
+  flow         AuditFlow @relation(fields: [flowId], references: [id], onDelete: Cascade)
+}
+
+/// 审核任务；status: PENDING | DONE | CANCELLED
+model AuditTask {
+  id        String   @id @default(cuid())
+  contentId String
+  flowId    String
+  nodeId    String
+  order     Int
+  status    String   @default("PENDING")
+  dueAt     DateTime?
+  reminded  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([status, dueAt])
+  @@index([contentId])
+}
+
+/// 审核记录；result: APPROVE | REJECT
+model AuditRecord {
+  id        String   @id @default(cuid())
+  taskId    String
+  contentId String
+  nodeId    String
+  auditorId String
+  result    String
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@index([contentId])
+}
+
+model SensitiveWord {
+  id       String  @id @default(cuid())
+  word     String  @unique
+  category String?
+  level    Int     @default(1)
+  block    Boolean @default(false)
+}
+
+/// 跨模块事件表；status: PENDING | DELIVERED | FAILED
+model OutboxEvent {
+  id          String    @id @default(cuid())
+  eventType   String
+  payload     String
+  status      String    @default("PENDING")
+  retryCount  Int       @default(0)
+  createdAt   DateTime  @default(now())
+  deliveredAt DateTime?
+
+  @@index([status, createdAt])
+}
+
+/// Outbox 消费端幂等表
+model ProcessedEvent {
+  id          String   @id
+  eventType   String
+  processedAt DateTime @default(now())
+}

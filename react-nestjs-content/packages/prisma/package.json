@@ -1,0 +1,6 @@
+{
+  "name": "@cms/prisma",
+  "version": "1.0.0",
+  "private": true,
+  "description": "七个模块的 Prisma schema、迁移脚本与生成的独立 Client"
+}

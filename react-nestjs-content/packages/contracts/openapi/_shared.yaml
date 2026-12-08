@@ -1,0 +1,90 @@
+openapi: 3.1.0
+info:
+  title: CMS 共享组件契约
+  version: 1.0.0
+  description: 仅提供 components，被各模块契约以 $ref 引用，不单独作为服务发布。
+paths: {}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSizeParam:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    Envelope:
+      type: object
+      description: 统一响应包络，成功时 code=0。
+      required: [code, messageKey, data, traceId]
+      properties:
+        code:
+          type: integer
+          example: 0
+        messageKey:
+          type: string
+          example: common.success
+        data: {}
+        traceId:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [code, messageKey, data, traceId]
+      properties:
+        code:
+          type: integer
+          description: 错误码分段：1xxxx auth、2xxxx content、3xxxx publish、4xxxx media、5xxxx interaction、6xxxx analytics、7xxxx config、9xxxx common
+          example: 90001
+        messageKey:
+          type: string
+          example: error.common.validationFailed
+        data:
+          type: object
+          properties:
+            args:
+              type: object
+              additionalProperties: true
+        traceId:
+          type: string
+    PageResult:
+      type: object
+      required: [list, total, page, pageSize]
+      properties:
+        list:
+          type: array
+          items: {}
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+    OkResult:
+      type: object
+      properties:
+        success:
+          type: boolean

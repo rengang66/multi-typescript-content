@@ -1,0 +1,6 @@
+{
+  "name": "@cms/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenAPI 契约与 Orval 生成产物（契约是接口唯一事实来源）"
+}

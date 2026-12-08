@@ -1,0 +1,102 @@
+// auth 模块独立数据库（auth.db）
+// 说明：SQLite 不支持 Prisma enum，状态字段统一用 String 存储，取值范围见 libs/auth/src/auth.constants.ts
+datasource db {
+  provider = "sqlite"
+  url      = env("AUTH_DB_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/auth"
+}
+
+/// 用户；status: ACTIVE | DISABLED
+model User {
+  id                String         @id @default(cuid())
+  username          String         @unique
+  passwordHash      String?
+  ssoSubject        String?        @unique
+  realName          String?
+  email             String?
+  phone             String?
+  deptId            String?
+  status            String         @default("ACTIVE")
+  failedCount       Int            @default(0)
+  lockedUntil       DateTime?
+  passwordChangedAt DateTime?
+  locale            String         @default("zh-CN")
+  roles             UserRole[]
+  refreshTokens     RefreshToken[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+}
+
+/// 角色；dataScope: ALL | SITE | CATEGORY | SELF；scopeValue 为 JSON 数组（站点/栏目 id）
+model Role {
+  id        String           @id @default(cuid())
+  code      String           @unique
+  name      String
+  dataScope String           @default("ALL")
+  scopeValue String?
+  perms     RolePermission[]
+  users     UserRole[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+/// 权限；type: MENU | BUTTON | API
+model Permission {
+  id       String           @id @default(cuid())
+  code     String           @unique
+  name     String
+  type     String
+  parentId String?
+  sort     Int              @default(0)
+  roles    RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model OperationLog {
+  id         String   @id @default(cuid())
+  userId     String
+  ip         String
+  action     String
+  targetType String
+  targetId   String?
+  before     String?
+  after      String?
+  traceId    String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}

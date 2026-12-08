@@ -1,0 +1,48 @@
+// analytics 模块独立数据库（analytics.db）
+datasource db {
+  provider = "sqlite"
+  url      = env("ANALYTICS_DB_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/analytics"
+}
+
+model EventLog {
+  id         String   @id @default(cuid())
+  contentId  String
+  eventType  String
+  siteId     String?
+  channel    String?
+  operatorId String?
+  categoryId String?
+  meta       String?
+  occurredAt DateTime @default(now())
+
+  @@index([contentId, eventType])
+  @@index([occurredAt])
+}
+
+model DailyStat {
+  id        String @id @default(cuid())
+  date      String
+  dimension String
+  dimKey    String
+  metrics   String
+
+  @@unique([date, dimension, dimKey])
+}
+
+model ProductionStat {
+  id           String  @id @default(cuid())
+  date         String
+  categoryId   String?
+  editorId     String?
+  publishCount Int     @default(0)
+  auditCount   Int     @default(0)
+  approveCount Int     @default(0)
+  rejectCount  Int     @default(0)
+
+  @@unique([date, categoryId, editorId])
+}
